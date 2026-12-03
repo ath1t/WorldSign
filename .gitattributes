@@ -1,0 +1,3 @@
+# Large generated JSON is data, not source: keep diffs readable and out of the language stats.
+data/signs/*.json -diff linguist-generated
+data/mirrors/** -diff linguist-vendored
