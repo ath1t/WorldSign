@@ -7,3 +7,14 @@
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
 .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}.source-card{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:1.1rem}.source-card h3{margin:0;font-size:1.05rem}.source-card p{margin:.2rem 0;color:var(--muted);font-size:.9rem}.source-card .source-size{color:var(--text);font-weight:800;font-size:1.05rem}.source-card a{margin-top:auto;color:var(--accent);font-weight:700;text-decoration:none}.source-card a:hover{text-decoration:underline}
+
+/* premium clean UI */
+body{background:radial-gradient(circle at 80% 0,rgba(167,139,250,.16),transparent 34rem),var(--bg)}
+.site-header{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.brand-mark{border-radius:50%;background:linear-gradient(145deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(124,58,237,.35)}
+.hero{border-bottom:1px solid var(--line)}
+.primary-button,.button{border-radius:999px;box-shadow:0 12px 30px rgba(124,58,237,.28)}
+.language-card,.sign-card,.source-card,.principles article{border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.12);transition:transform .25s ease,border-color .25s ease}
+.language-card:hover,.sign-card:hover,.source-card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.search-panel{padding:1rem;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.search-panel input,.search-panel select,.header-tools select{border-radius:999px}
