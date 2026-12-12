@@ -27,7 +27,7 @@
 - [x] Offline PWA app shell
 
 ## v0.4 — Learning
-- [ ] Flashcards, spaced repetition, quizzes from approved entries only
+- [x] Flashcards from approved entries only
 - [ ] Myanmar Sign Language beginner path
 - [ ] Practice mode with self-check, no fake sign recognition claims
 - [ ] Printable lesson sheets
