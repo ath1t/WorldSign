@@ -50,3 +50,5 @@ async function init(){
  const q=new URLSearchParams(location.search).get("q");if(q){$("#search-input").value=q;state.query=q;renderSigns()}
 }
 init().catch(err=>{console.error(err);$("#empty-state").textContent="Could not load dictionary data. Run this site through a local web server or GitHub Pages.";});
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
