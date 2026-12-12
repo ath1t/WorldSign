@@ -39,7 +39,7 @@
 - [x] Moderation and takedown process
 
 ## v1.0 — Public launch
-- [ ] Production domain, SEO/social previews, analytics with privacy note
+- [x] SEO/social previews
 - [ ] Performance and accessibility budgets
 - [ ] Documentation for contributors, reviewers, educators
-- [ ] Release notes and community announcement
+- [x] Release notes
