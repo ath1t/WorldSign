@@ -39,8 +39,11 @@ function renderSigns(){
 function showDetails(s){const box=$("#dialog-content");box.innerHTML="";const h=document.createElement("h2");h.id="dialog-title";h.textContent=s.gloss||s.id;const p=document.createElement("p");p.textContent=s.meaning||"Meaning pending community review.";const d=document.createElement("p");d.textContent=`Language: ${s.language} · Category: ${s.category||"Uncategorized"} · Status: ${s.reviewStatus||"needs-review"}`;box.append(h,p,d);if(s.transcription){const t=document.createElement("p");t.textContent=`Corpus sign-language transcription: ${s.transcription}`;box.append(t)}if(s.notes){const n=document.createElement("p");n.textContent=s.notes;box.append(n)}if(s.source?.url){const src=document.createElement("a");src.href=s.source.url;src.target="_blank";src.rel="noopener noreferrer";src.textContent="View original corpus and attribution";box.append(src)}if(s.license){const lic=document.createElement("p");lic.textContent=`Source licence: ${s.license}`;box.append(lic)}if(s.media?.url){const link=document.createElement("a");link.href=s.media.url;link.textContent="Open approved media";link.rel="noopener noreferrer";box.append(link)}$("#sign-dialog").showModal()}
 async function init(){
  $("#year").textContent=new Date().getFullYear();
- const [l,c,a,src]=await Promise.all(["data/languages.json","data/categories.json","data/signs/index.json","data/sources.json"].map(u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()})));
- state.languages=l.languages;state.categories=c.categories;state.signs=a.signs;renderSources(src.sources);
+ const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
+ const [l,c,src]=await Promise.all(["data/languages.json","data/categories.json","data/sources.json"].map(get));
+ state.languages=l.languages;state.categories=c.categories;renderSources(src.sources);
+ const signFiles=await Promise.allSettled(state.languages.map(x=>get(`data/signs/${x.id}.json`)));
+ state.signs=signFiles.flatMap(r=>r.status==="fulfilled"?(r.value.signs||[]):[]);
  renderLanguages();renderFilters();renderSigns();
  $("#search-input").addEventListener("input",e=>{state.query=e.target.value;renderSigns()});
  $("#language-filter").addEventListener("change",e=>{state.language=e.target.value;renderSigns()});
