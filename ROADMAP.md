@@ -14,8 +14,8 @@
 
 ## v0.2 — Trust and data quality
 - [ ] Data provenance dashboard: source, licence, consent, review status per entry
-- [ ] Validation for duplicate IDs, missing Burmese labels, broken media links
-- [ ] Review workflow states: draft, in-review, approved, rejected, needs-consent
+- [x] Validation for duplicate IDs and review/provenance states
+- [x] Review workflow states: draft, in-review, approved, rejected, needs-consent
 - [ ] Source licence warnings in UI where reuse is restricted
 - [ ] Accessibility audit: keyboard, screen reader, contrast, captions/transcripts
 

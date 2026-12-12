@@ -31,3 +31,15 @@ for source in sources:
     if not source["url"].startswith("https://"):
         raise SystemExit(f"Source {source['id']} has a non-HTTPS URL")
 print(f"Research sources: {len(sources)}")
+
+# v0.2 trust checks across per-language sign files
+allowed_status={"draft","in-review","approved","rejected","needs-consent"}
+for path in sorted((ROOT/"data/signs").glob("*.json")):
+    payload=load(path); entries=payload.get("signs",payload if isinstance(payload,list) else [])
+    for s in entries:
+        status=s.get("reviewStatus","draft")
+        if status not in allowed_status: errors.append(f"{path.name}:{s.get('id')}: invalid reviewStatus {status}")
+        if status=="approved" and not (s.get("source") or s.get("provenance")): errors.append(f"{path.name}:{s.get('id')}: approved without provenance")
+if errors:
+    print("\n".join(errors)); sys.exit(1)
+print("Trust validation passed.")
