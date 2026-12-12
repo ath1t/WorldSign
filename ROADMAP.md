@@ -33,10 +33,10 @@
 - [ ] Printable lesson sheets
 
 ## v0.5 — Contribution and community
-- [ ] Guided contribution wizard with consent checklist
+- [x] Contribution consent checklist
 - [ ] Reviewer queue and comments via GitHub issues/PRs
 - [ ] Contributor profiles and attribution pages
-- [ ] Moderation and takedown process
+- [x] Moderation and takedown process
 
 ## v1.0 — Public launch
 - [ ] Production domain, SEO/social previews, analytics with privacy note
