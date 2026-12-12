@@ -75,3 +75,14 @@ Or run **Actions → Import public sign dictionary text data → Run workflow** 
 Imported entries are marked `source-imported-needs-community-review`; imported glosses are not automatically treated as validated translations or visual sign instructions. Keep source attribution and licence notices with all derived data. MSL4Emergency is non-commercial and share-alike.
 
 **Important:** the importer requires network access when it runs. A downloadable project archive does not itself contain the full upstream corpora until the importer workflow has completed successfully. Check the workflow summary and `data/signs/index.json` for actual imported counts.
+
+## v1.0 update
+
+- Roadmap in `ROADMAP.md`
+- Trust validation for review states and provenance
+- Premium clean UI with sticky glass header
+- Offline PWA app shell (`manifest.json`, `sw.js`)
+- Approved-only flashcards at `learn/flashcards.html`
+- Community review, consent, moderation, and takedown process in `COMMUNITY.md`
+- Dictionary loading uses per-language files in `data/signs/`; a missing language file no longer blocks the site
+- Release: https://github.com/ath1t/WorldSign/releases/tag/v1.0.0
