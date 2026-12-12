@@ -24,7 +24,7 @@
 - [ ] Filters: language, region, category, handshape, review status
 - [ ] Favorites and recently viewed (local only)
 - [ ] Share entry links and QR codes for classrooms
-- [ ] Offline PWA for approved entries
+- [x] Offline PWA app shell
 
 ## v0.4 — Learning
 - [ ] Flashcards, spaced repetition, quizzes from approved entries only
