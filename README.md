@@ -33,10 +33,10 @@ The repository includes `vercel.json` for clean URLs and basic response headers.
 
 `data/sources.json` contains source-level metadata and links for MSL4Emergency, Asian SignBank, ASL-LEX 2.0 and BSL SignBank. These are references, not imported dictionary entries. Reported source counts must not be presented as WorldSign entries. MSL4Emergency is listed as CC BY-NC-SA 4.0 (non-commercial, attribution and ShareAlike); Asian SignBank reuse requires separate permission; ASL-LEX is listed as CC BY-NC 4.0 in the dataset compendium, with media rights to be checked separately; BSL SignBank prohibits scraping and bulk redistribution.
 
-The current approved sign dataset remains empty. Do not manufacture signs or copy third-party videos/images. Add only content with documented provenance, signer consent and compatible reuse rights.
+The current approved sign dataset remains empty; imported examples documented below are pending community review and are not approved entries. Do not manufacture signs or copy third-party videos/images. Add only content with documented provenance, signer consent and compatible reuse rights.
 
 ## Add a sign
-Add an entry to `data/signs/index.json` using `data/sign-template.json` as a starting point. Do not mark an entry `approved` until the language community review, source checks, media rights and signer consent are documented.
+Add an entry to the per-language file `data/signs/<language-id>.json` using `data/sign-template.json` as a starting point. The site loader reads per-language files, not a single index. Do not mark an entry `approved` until the language community review, source checks, media rights and signer consent are documented.
 
 Validate:
 ```bash
