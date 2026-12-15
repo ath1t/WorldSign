@@ -1,9 +1,20 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10131c">
+  <meta name="theme-color" content="#f5f5f7">
+  <script>
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("worldsign-theme");
+      if (t === "dark" || t === "light") {
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "dark" ? "#000000" : "#f5f5f7");
+      }
+    } catch (e) {}
+  </script>
   <meta name="description" content="WorldSign — an open, community-reviewed directory for sign languages around the world.">
   <meta property="og:title" content="WorldSign">
   <meta property="og:description" content="Community-reviewed sign language dictionary">
@@ -13,70 +24,125 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script defer src="assets/js/shell.js"></script>
   <script defer src="assets/js/app.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-  <a class="brand" href="./" aria-label="WorldSign home"><span class="brand-mark">W</span><span>WorldSign</span></a>
-  <nav aria-label="Main navigation">
-    <a href="#dictionary" data-i18n="nav_dictionary">Dictionary</a>
-    <a href="learn/" data-i18n="nav_learn">Learn</a>
-    <a href="#sources">Data sources</a>
-    <a href="contribute/" data-i18n="nav_contribute">Contribute</a>
-    <a href="#about" data-i18n="nav_about">About</a>
-  </nav>
-  <div class="header-tools">
-    <label class="sr-only" for="language-ui">Interface language</label>
-    <select id="language-ui" aria-label="Interface language"><option value="en">English</option><option value="my">မြန်မာ</option></select>
-    <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle color theme">◐</button>
+  <div class="header-bar">
+    <a class="brand" href="./" aria-label="WorldSign home"><span class="brand-mark" aria-hidden="true">W</span><span class="brand-name">WorldSign</span></a>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+      <a href="#dictionary" data-i18n="nav_dictionary">Dictionary</a>
+      <a href="learn/" data-i18n="nav_learn">Learn</a>
+      <a href="#sources" data-i18n="nav_sources">Data sources</a>
+      <a href="contribute/" data-i18n="nav_contribute">Contribute</a>
+      <a href="#about" data-i18n="nav_about">About</a>
+    </nav>
+    <div class="header-tools">
+      <label class="sr-only" for="language-ui">Interface language</label>
+      <select id="language-ui"><option value="en">English</option><option value="my">မြန်မာ</option></select>
+      <button id="theme-toggle" class="icon-button" type="button" aria-pressed="false" aria-label="Switch to dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M4.9 4.9l1.1 1.1M18 18l1.1 1.1M3 12h1.5M19.5 12H21M4.9 19.1 6 18M18 6l1.1-1.1"/></svg>
+      </button>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span class="nav-toggle-bars" aria-hidden="true"></span></button>
+    </div>
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <section class="hero">
-    <div class="eyebrow" data-i18n="hero_eyebrow">A community-led open project</div>
-    <h1 data-i18n="hero_title">Every sign has a story.</h1>
-    <p data-i18n="hero_desc">Explore sign languages as distinct, living languages — documented with respect, consent and community review.</p>
-    <a class="primary-button" href="#dictionary" data-i18n="explore_dictionary">Explore dictionary</a>
-    <div class="hero-note"><strong>Myanmar Sign Language</strong><span data-i18n="msl_note">is included as a priority research area.</span></div>
-  </section>
-
-  <section class="section" id="dictionary">
-    <div class="section-heading"><div><p class="eyebrow" data-i18n="directory_eyebrow">Explore</p><h2 data-i18n="directory_title">Sign dictionary</h2></div><span id="result-count" class="muted" aria-live="polite">0 entries</span></div>
-    <div class="search-panel">
-      <label class="sr-only" for="search-input" data-i18n="search_label">Search signs</label>
-      <input id="search-input" type="search" placeholder="Search a word, meaning or sign ID…" autocomplete="off">
-      <label class="sr-only" for="language-filter">Filter by sign language</label>
-      <select id="language-filter"><option value="">All languages</option></select>
-      <label class="sr-only" for="category-filter">Filter by category</label>
-      <select id="category-filter"><option value="">All categories</option></select>
+    <div class="hero-inner">
+      <p class="eyebrow" data-i18n="hero_eyebrow">A community-led open project</p>
+      <h1 data-i18n="hero_title">Every sign has a story.</h1>
+      <p class="lede" data-i18n="hero_desc">Explore sign languages as distinct, living languages — documented with respect, consent and community review.</p>
+      <div class="hero-actions">
+        <a class="button" href="#dictionary" data-i18n="explore_dictionary">Explore dictionary</a>
+      </div>
+      <p class="hero-note"><strong>Myanmar Sign Language</strong> <span data-i18n="msl_note">is included as a priority research area.</span></p>
     </div>
-    <div id="language-list" class="language-grid" aria-label="Sign language directory"></div>
-    <div id="sign-grid" class="sign-grid" aria-live="polite"></div>
-    <p id="empty-state" class="empty-state">No entries match your search. Clear filters to see all collected entries.</p>
   </section>
 
-  <section class="section" id="sources">
-    <div class="section-heading"><div><p class="eyebrow">Research catalogue</p><h2>Collected data &amp; sources</h2><p class="muted">Verified dataset descriptions and access links. Media and lexical entries are not copied unless their reuse rights are confirmed.</p></div><span id="source-count" class="muted" aria-live="polite">Loading sources…</span></div>
-    <div id="source-grid" class="source-grid" aria-live="polite"></div>
-    <p class="notice">The dictionary currently includes 15 source-documented Myanmar Sign Language phrase examples from MSL4Emergency. They are marked for community review, not approved isolated signs. The corpus provides 558 videos, but individual video-to-entry alignment has not been verified here. Source licence: CC BY-NC-SA 4.0; non-commercial use and share-alike terms apply.</p><p><a href="https://www.youtube.com/playlist?list=PLcEIKqU2ZkWKe0aGzGoKH5OtdjSHF3L_f" target="_blank" rel="noopener noreferrer">Browse the MSL4Emergency sample video playlist (48 videos) ↗</a></p>
+  <section class="section section-alt" id="dictionary" aria-labelledby="dictionary-title">
+    <div class="section-inner">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="directory_eyebrow">Explore</p>
+          <h2 id="dictionary-title" data-i18n="directory_title">Sign dictionary</h2>
+        </div>
+        <p id="result-count" class="result-count" aria-live="polite">Loading entries…</p>
+      </div>
+      <div class="search-panel">
+        <div class="field">
+          <label for="search-input" data-i18n="search_label">Search signs</label>
+          <input id="search-input" type="search" placeholder="Search a word, meaning or sign ID…" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="language-filter" data-i18n="filter_language">Sign language</label>
+          <select id="language-filter"><option value="" data-i18n="all_languages">All languages</option></select>
+        </div>
+        <div class="field">
+          <label for="category-filter" data-i18n="filter_category">Category</label>
+          <select id="category-filter"><option value="" data-i18n="all_categories">All categories</option></select>
+        </div>
+      </div>
+      <div id="language-list" class="language-grid" role="group" aria-label="Sign language directory"></div>
+      <div id="sign-grid" class="sign-grid" role="region" aria-label="Matching signs" aria-busy="true"></div>
+      <div class="pager">
+        <button id="load-more" class="button secondary" type="button" data-i18n="load_more" hidden>Show more entries</button>
+      </div>
+      <p id="empty-state" class="empty-state" hidden>No entries match your search. Clear filters to see all collected entries.</p>
+    </div>
   </section>
 
-  <section class="section feature-band" id="about">
-    <div><p class="eyebrow">Our principles</p><h2 data-i18n="principles_title">Language first. Community always.</h2></div>
-    <div class="principles">
-      <article><span>01</span><h3>Not universal</h3><p>Sign languages have their own grammar, vocabulary and regional variation. They are not interchangeable.</p></article>
-      <article><span>02</span><h3>Consent matters</h3><p>Images and videos require documented permission and clear reuse terms.</p></article>
-      <article><span>03</span><h3>Reviewed by people</h3><p>Entries remain unpublished until qualified community reviewers approve them.</p></article>
+  <section class="section" id="sources" aria-labelledby="sources-title">
+    <div class="section-inner">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Research catalogue</p>
+          <h2 id="sources-title">Collected data &amp; sources</h2>
+          <p class="muted">Verified dataset descriptions and access links. Media and lexical entries are not copied unless their reuse rights are confirmed.</p>
+        </div>
+        <p id="source-count" class="result-count" aria-live="polite">Loading sources…</p>
+      </div>
+      <div id="source-grid" class="source-grid" role="region" aria-label="Documented sources"></div>
+      <p class="notice">The dictionary currently includes 15 source-documented Myanmar Sign Language phrase examples from MSL4Emergency. They are marked for community review, not approved isolated signs. The corpus provides 558 videos, but individual video-to-entry alignment has not been verified here. Source licence: CC BY-NC-SA 4.0; non-commercial use and share-alike terms apply.</p>
+      <p class="source-playlist"><a href="https://www.youtube.com/playlist?list=PLcEIKqU2ZkWKe0aGzGoKH5OtdjSHF3L_f" target="_blank" rel="noopener noreferrer">Browse the MSL4Emergency sample video playlist (48 videos) ↗</a></p>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="about" aria-labelledby="about-title">
+    <div class="section-inner">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Our principles</p>
+          <h2 id="about-title" data-i18n="principles_title">Language first. Community always.</h2>
+        </div>
+      </div>
+      <div class="principles">
+        <article><p class="principle-index">01</p><h3>Not universal</h3><p>Sign languages have their own grammar, vocabulary and regional variation. They are not interchangeable.</p></article>
+        <article><p class="principle-index">02</p><h3>Consent matters</h3><p>Images and videos require documented permission and clear reuse terms.</p></article>
+        <article><p class="principle-index">03</p><h3>Reviewed by people</h3><p>Entries remain unpublished until qualified community reviewers approve them.</p></article>
+      </div>
     </div>
   </section>
 </main>
 
-<footer class="site-footer"><span>© <span id="year"></span> WorldSign</span><span>Open-source code · Community-governed language data</span><a href="https://github.com/" rel="noreferrer">GitHub</a></footer>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>© <span id="year"></span> WorldSign</span>
+    <span>Open-source code · Community-governed language data</span>
+    <a href="https://github.com/" rel="noreferrer">GitHub</a>
+  </div>
+</footer>
 
 <dialog id="sign-dialog" class="sign-dialog" aria-labelledby="dialog-title">
-  <form method="dialog"><button class="dialog-close" aria-label="Close sign details">×</button></form>
+  <form method="dialog" class="dialog-toolbar">
+    <button class="dialog-close" aria-label="Close sign details">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </form>
   <div id="dialog-content"></div>
 </dialog>
 </body>
