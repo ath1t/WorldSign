@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10131c">
+  <meta name="theme-color" content="#f5f5f7">
+  <script src="assets/js/theme.js"></script>
   <meta name="description" content="WorldSign — an open, community-reviewed directory for sign languages around the world.">
   <meta property="og:title" content="WorldSign">
   <meta property="og:description" content="Community-reviewed sign language dictionary">
@@ -13,6 +14,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script defer src="assets/js/safe-url.js"></script>
   <script defer src="assets/js/app.js"></script>
 </head>
 <body>
@@ -60,7 +62,7 @@
   <section class="section" id="sources">
     <div class="section-heading"><div><p class="eyebrow">Research catalogue</p><h2>Collected data &amp; sources</h2><p class="muted">Verified dataset descriptions and access links. Media and lexical entries are not copied unless their reuse rights are confirmed.</p></div><span id="source-count" class="muted" aria-live="polite">Loading sources…</span></div>
     <div id="source-grid" class="source-grid" aria-live="polite"></div>
-    <p class="notice">The dictionary currently includes 15 source-documented Myanmar Sign Language phrase examples from MSL4Emergency. They are marked for community review, not approved isolated signs. The corpus provides 558 videos, but individual video-to-entry alignment has not been verified here. Source licence: CC BY-NC-SA 4.0; non-commercial use and share-alike terms apply.</p><p><a href="https://www.youtube.com/playlist?list=PLcEIKqU2ZkWKe0aGzGoKH5OtdjSHF3L_f" target="_blank" rel="noopener noreferrer">Browse the MSL4Emergency sample video playlist (48 videos) ↗</a></p>
+    <p class="notice">The dictionary currently includes 573 Myanmar Sign Language phrase examples from MSL4Emergency: 15 published in the source README and 558 text-annotation rows. They are marked for community review, not approved isolated signs. The corpus provides 558 videos, but individual video-to-entry alignment has not been verified here, and WorldSign does not host those videos. Source licence: CC BY-NC-SA 4.0; non-commercial use and share-alike terms apply.</p><p><a href="https://www.youtube.com/playlist?list=PLcEIKqU2ZkWKe0aGzGoKH5OtdjSHF3L_f" target="_blank" rel="noopener noreferrer">Browse the MSL4Emergency sample video playlist (48 videos) ↗</a></p>
   </section>
 
   <section class="section feature-band" id="about">
@@ -68,12 +70,12 @@
     <div class="principles">
       <article><span>01</span><h3>Not universal</h3><p>Sign languages have their own grammar, vocabulary and regional variation. They are not interchangeable.</p></article>
       <article><span>02</span><h3>Consent matters</h3><p>Images and videos require documented permission and clear reuse terms.</p></article>
-      <article><span>03</span><h3>Reviewed by people</h3><p>Entries remain unpublished until qualified community reviewers approve them.</p></article>
+      <article><span>03</span><h3>Reviewed by people</h3><p>Entries stay out of lessons until qualified community reviewers approve them.</p></article>
     </div>
   </section>
 </main>
 
-<footer class="site-footer"><span>© <span id="year"></span> WorldSign</span><span>Open-source code · Community-governed language data</span><a href="https://github.com/" rel="noreferrer">GitHub</a></footer>
+<footer class="site-footer"><span>© <span id="year"></span> WorldSign</span><span>Open-source code · Community-governed language data</span><a href="https://github.com/ath1t/WorldSign" rel="noreferrer">GitHub</a></footer>
 
 <dialog id="sign-dialog" class="sign-dialog" aria-labelledby="dialog-title">
   <form method="dialog"><button class="dialog-close" aria-label="Close sign details">×</button></form>

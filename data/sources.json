@@ -47,7 +47,7 @@
       "size": "2,723 signs",
       "license": "CC BY 4.0 (database only; reference videos excluded)",
       "reuse": "Attribution required. Official ASL-LEX page licenses database/visualization CC BY 4.0; reference videos remain copyrighted and are not copied.",
-      "status": "Text-only importer configured; verify imported release",
+      "status": "Not published on the site. scripts/import_public_datasets.py writes a text-only review file under data/imports/.",
       "url": "https://asl-lex.org/download.html",
       "evidence": "Official download page specifies CC BY 4.0 for database and excludes videos."
     },
@@ -84,7 +84,7 @@
       "size": "Multiple language tables; exact imported count reported by importer",
       "license": "CC BY 4.0",
       "reuse": "Attribution required. This import excludes video/media files and preserves synset confidence.",
-      "status": "Text-only importer configured; run scripts/import_public_datasets.py to refresh",
+      "status": "Not published on the site. scripts/import_public_datasets.py writes a text-only review file under data/imports/.",
       "url": "https://www.fdr.uni-hamburg.de/record/14190",
       "evidence": "Open-access record lists CSV and tabular sign data under CC BY 4.0."
     }

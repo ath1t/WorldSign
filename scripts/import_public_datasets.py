@@ -2,16 +2,20 @@
 """Import text-only sign lexicons whose source terms permit redistribution.
 
 No videos, images, ELAN files, or other media are downloaded or copied.
+Review files are written to data/imports/. This script does not modify the
+published dictionary in data/signs/.
 Run: python scripts/import_public_datasets.py
 """
 from __future__ import annotations
-import csv, io, json, re, shutil, sys, tempfile, urllib.request, zipfile, urllib.parse
+import csv, io, json, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from datetime import date
 
+from quality import is_bad_gloss, is_language_id, is_token, sanitize_source_data, strip_cell
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-SIGNS = DATA / "signs"
+IMPORTS = DATA / "imports"
 MIRRORS = DATA / "mirrors"
 TODAY = date.today().isoformat()
 
@@ -56,19 +60,25 @@ MSL_README_EXAMPLES = [
  ("BLEEDING", "သွေး တွေ တော်တော် ထွက် နေ တယ်", "သွေး ထွက် အများကြီး", "health"),
 ]
 
-LANGUAGES = {
- "dse": ("Dutch Sign Language (NGT)", "Netherlands"),
- "fsl": ("French Sign Language (LSF)", "France"),
- "gss": ("Greek Sign Language (GSL)", "Greece"),
- "sgg": ("Swiss-German Sign Language (DSGS)", "Switzerland"),
- "pso": ("Polish Sign Language (PJM)", "Poland"),
- "swl": ("Swedish Sign Language (STS)", "Sweden"),
-}
+MAX_DOWNLOAD = 30_000_000
+
+class _HttpsRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not str(newurl).startswith("https://"):
+            raise urllib.error.URLError(f"blocked non-HTTPS redirect to {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+_OPENER = urllib.request.build_opener(_HttpsRedirect)
 
 def get(url: str, timeout=90) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "WorldSign-data-import/1.0 (attribution-preserving text-only importer)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    with _OPENER.open(req, timeout=timeout) as response:
+        if not str(response.geturl()).startswith("https://"):
+            raise RuntimeError(f"refusing non-HTTPS response from {url}")
+        data = response.read(MAX_DOWNLOAD + 1)
+    if len(data) > MAX_DOWNLOAD:
+        raise RuntimeError(f"{url} exceeded {MAX_DOWNLOAD} bytes")
+    return data
 
 def read_json(path: Path, default):
     if path.exists():
@@ -90,7 +100,7 @@ def msl_records():
     return records
 
 def normkeys(row):
-    return {re.sub(r"[^a-z0-9]+","",k.lower()): (v or "").strip() for k,v in row.items() if k}
+    return {re.sub(r"[^a-z0-9]+","",k.lower()): strip_cell(v) for k,v in row.items() if k}
 
 def pick(row, *names):
     for n in names:
@@ -246,50 +256,49 @@ def parse_asllex():
         except Exception as e: print(f"WARNING: Could not parse ASL-LEX file: {e}",file=sys.stderr)
     return out
 
+def publishable(rows):
+    kept=[]
+    skipped=0
+    seen=set()
+    for item in rows:
+        if not isinstance(item, dict) or not is_token(item.get("id")) or not is_language_id(item.get("language")) or is_bad_gloss(item.get("gloss")):
+            skipped += 1
+            continue
+        if "sourceData" in item:
+            item["sourceData"]=sanitize_source_data(item["sourceData"])
+        if item["id"] in seen:
+            skipped += 1
+            continue
+        seen.add(item["id"])
+        kept.append(item)
+    return kept, skipped
+
 def main():
-    SIGNS.mkdir(parents=True,exist_ok=True)
-    records=msl_records()
-    msl_text=parse_msl_text()
-    easier=parse_easier()
-    asl=parse_asllex()
-    records.extend(msl_text); records.extend(easier); records.extend(asl)
-    # Preserve existing community/manual entries. Fresh source rows replace
-    # matching IDs; unrelated user records are never discarded by a refresh.
-    existing=read_json(SIGNS/"index.json",{"signs":[]}).get("signs",[])
-    records.extend(existing)
-    # Stable de-duplication; newer downloaded source records win on ID collision.
-    unique={}
-    for item in records: unique[item["id"]]=item
-    records=list(unique.values())
-    write_json(SIGNS/"index.json",{"schemaVersion":"1.1.0","signs":records})
-    by_lang={}
-    for item in records: by_lang.setdefault(item["language"],[]).append(item)
-    for lang,items in by_lang.items(): write_json(SIGNS/f"{lang}.json",{"language":lang,"signs":items})
-    # Keep empty per-language files for configured languages, and add languages from Wordnet.
-    langfile=read_json(DATA/"languages.json",{"languages":[]})
-    known={x["id"] for x in langfile["languages"]}
-    for code,(name,region) in LANGUAGES.items():
-        if code not in known: langfile["languages"].append({"id":code,"name":name,"region":region,"family":"Sign language","status":"EASIER Wordnet source data; community review required"})
-    write_json(DATA/"languages.json",langfile)
+    batches={
+        "msl-readme-examples.json": msl_records(),
+        "msl-text.json": parse_msl_text(),
+        "easier.json": parse_easier(),
+        "asl-lex.json": parse_asllex(),
+    }
+    written={}
+    for name, rows in batches.items():
+        kept, skipped=publishable(rows)
+        write_json(IMPORTS/name, {"schemaVersion":"1.1.0","published":False,"signs":kept})
+        written[name]=(len(kept), skipped)
     sourcesfile=read_json(DATA/"sources.json",{"sources":[]})
+    review_status="Not published on the site. scripts/import_public_datasets.py writes a text-only review file under data/imports/."
     for sid,name,langs,region,kind,size,license_,reuse,url,evidence in [
       ("easier-wordnet","EASIER Multilingual Sign Language Wordnet",["BSL","NGT","LSF","DGS","GSL","DSGS","PJM","STS"],"Europe","Lexical sign metadata and accepted synset links","Multiple language tables; exact imported count reported by importer","CC BY 4.0","Attribution required. This import excludes video/media files and preserves synset confidence.","https://www.fdr.uni-hamburg.de/record/14190","Open-access record lists CSV and tabular sign data under CC BY 4.0."),
-      ("asl-lex","ASL-LEX 2.0",["American Sign Language"],"United States","Lexical and phonological database","2,723 signs","CC BY 4.0 (database only; videos excluded)","Attribution required. Import only database metadata; do not copy reference videos.","https://asl-lex.org/download.html","Official download page specifies CC BY 4.0 for database and excludes videos."),
+      ("asl-lex","ASL-LEX 2.0",["American Sign Language"],"United States","Lexical and phonological database","2,723 signs","CC BY 4.0 (database only; videos excluded)","Attribution required. Official ASL-LEX page licenses database/visualization CC BY 4.0; reference videos remain copyrighted and are not copied.","https://asl-lex.org/download.html","Official download page specifies CC BY 4.0 for database and excludes videos."),
     ]:
-        entry={"id":sid,"name":name,"languages":langs,"region":region,"kind":kind,"size":size,"license":license_,"reuse":reuse,"status":"Text-only importer configured; run scripts/import_public_datasets.py to refresh","url":url,"evidence":evidence}
+        entry={"id":sid,"name":name,"languages":langs,"region":region,"kind":kind,"size":size,"license":license_,"reuse":reuse,"status":review_status,"url":url,"evidence":evidence}
         old=next((x for x in sourcesfile["sources"] if x.get("id")==sid),None)
         if old: old.update(entry)
         else: sourcesfile["sources"].append(entry)
-    # Correct prior ASL-LEX source statement to the official project licence.
-    for src in sourcesfile["sources"]:
-        if src.get("id")=="asl-lex":
-            src["license"]="CC BY 4.0 (database only; reference videos excluded)"
-            src["reuse"]="Attribution required. Official ASL-LEX page licenses database/visualization CC BY 4.0; reference videos remain copyrighted and are not copied."
-            src["status"]="Text-only importer configured; verify imported release"
-            src["url"]="https://asl-lex.org/download.html"
     write_json(DATA/"sources.json",sourcesfile)
-    print(f"Imported {len(records)} records: MSL README examples={len(msl_records())}, MSL text pairs={len(msl_text)}, EASIER={len(easier)}, ASL-LEX={len(asl)}")
-    print("Only text and metadata were retained. No video, image, or ELAN media was downloaded.")
-    print("Review status is not approved; community review remains required.")
+    for name,(kept, skipped) in written.items():
+        print(f"{name}: kept {kept}, skipped {skipped}")
+    print("Wrote review files under data/imports/. The published dictionary in data/signs/ was not modified.")
+    print("No video, image, or ELAN media was downloaded. Review status is not approved.")
 
 if __name__=="__main__": main()
