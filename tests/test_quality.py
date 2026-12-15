@@ -204,6 +204,7 @@ class SiteTests(unittest.TestCase):
             "assets/css/style.css",
             "assets/js/app.js",
             "assets/js/safe-url.js",
+            "assets/js/theme.js",
             "assets/icon.svg",
             "manifest.json",
             "sw.js",

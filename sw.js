@@ -1,5 +1,5 @@
-const C='worldsign-v1.1.0';
-const A=['./','./manifest.json','./assets/css/style.css','./assets/js/app.js','./assets/js/safe-url.js','./assets/icon.svg'];
+const C='worldsign-v1.2.0';
+const A=['./','./manifest.json','./assets/css/style.css','./assets/js/theme.js','./assets/js/app.js','./assets/js/safe-url.js','./assets/icon.svg'];
 const MAX_CACHE_BYTES=2000000;
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

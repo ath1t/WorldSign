@@ -52,7 +52,7 @@ async function init(){
  $("#language-filter").addEventListener("change",e=>{state.language=e.target.value;renderSigns()});
  $("#category-filter").addEventListener("change",e=>{state.category=e.target.value;renderSigns()});
  $("#language-ui").addEventListener("change",e=>translate(e.target.value));
- $("#theme-toggle").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark"});
+ $("#theme-toggle").addEventListener("click",()=>{const root=document.documentElement;const next=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=next;try{localStorage.setItem("worldsign-theme",next)}catch(error){}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",next==="dark"?"#1d1d1f":"#f5f5f7")});
  const q=new URLSearchParams(location.search).get("q");if(q){$("#search-input").value=q;state.query=q;renderSigns()}
 }
 init().catch(err=>{console.error(err);const empty=$("#empty-state");if(empty)empty.textContent="Could not load dictionary data. Serve this folder with a local web server.";});

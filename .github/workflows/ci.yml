@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/safe-url.js
+          node --check assets/js/theme.js
           node --check learn/learn.js
           node --check learn/flashcards.js
           node --check contribute/form.js
