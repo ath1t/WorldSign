@@ -2,18 +2,26 @@
 """Import text-only sign lexicons whose source terms permit redistribution.
 
 No videos, images, ELAN files, or other media are downloaded or copied.
+Review files are written to data/imports/. This script does not modify the
+published dictionary in data/signs/.
+
+Published entry IDs stay as they were shipped. New review rows use a stable
+source id (signidwordnet / signidoriginal) instead of a CSV row number.
+
 Run: python scripts/import_public_datasets.py
 """
 from __future__ import annotations
-import csv, io, json, re, shutil, sys, tempfile, urllib.request, zipfile, urllib.parse
+import csv, hashlib, io, json, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from datetime import date
 
+from quality import strip_cell
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-SIGNS = DATA / "signs"
 MIRRORS = DATA / "mirrors"
 TODAY = date.today().isoformat()
+MAX_DOWNLOAD = 30_000_000
 
 SOURCES = {
     "msl4emergency": {
@@ -65,10 +73,74 @@ LANGUAGES = {
  "swl": ("Swedish Sign Language (STS)", "Sweden"),
 }
 
+class _HttpsRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not str(newurl).startswith("https://"):
+            raise urllib.error.URLError(f"blocked non-HTTPS redirect to {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+_OPENER = urllib.request.build_opener(_HttpsRedirect)
+
 def get(url: str, timeout=90) -> bytes:
+    if not str(url).startswith("https://"):
+        raise RuntimeError(f"refusing non-HTTPS URL {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "WorldSign-data-import/1.0 (attribution-preserving text-only importer)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    with _OPENER.open(req, timeout=timeout) as response:
+        if not str(response.geturl()).startswith("https://"):
+            raise RuntimeError(f"refusing non-HTTPS response from {url}")
+        data = response.read(MAX_DOWNLOAD + 1)
+    if len(data) > MAX_DOWNLOAD:
+        raise RuntimeError(f"{url} exceeded {MAX_DOWNLOAD} bytes")
+    return data
+
+def newer_wins(records):
+    """Keep the later record when two rows share an id."""
+    unique = {}
+    order = []
+    for item in records:
+        if not isinstance(item, dict) or "id" not in item:
+            continue
+        if item["id"] not in unique:
+            order.append(item["id"])
+        unique[item["id"]] = item
+    return [unique[item_id] for item_id in order]
+
+def write_review_file(root: Path, name: str, payload, *, complete: bool) -> bool:
+    """Write a review file under data/imports, never under data/signs.
+
+    A failed download passes complete=False and leaves any existing file untouched.
+    """
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.json", name):
+        raise RuntimeError(f"refusing unexpected review filename: {name}")
+    path = (root / "data" / "imports" / name).resolve()
+    signs = (root / "data" / "signs").resolve()
+    imports = (root / "data" / "imports").resolve()
+    if path == signs or signs in path.parents or path.parent != imports:
+        raise RuntimeError(f"refusing to modify the published dictionary: {path}")
+    if not complete:
+        print(f"Skipped {name}: download incomplete; existing file left unchanged.", file=sys.stderr)
+        return False
+    write_json(path, payload)
+    return True
+
+def stable_source_id(row: dict) -> str:
+    return pick(row, "signidwordnet", "signidoriginal", "id", "sign_id", "type_id", "entry_id", "item_id")
+
+def entry_id(prefix: str, lang: str, row: dict) -> str:
+    raw = stable_source_id(row)
+    if raw:
+        return f"{prefix}-{lang}-{slug(raw)}"
+    material = json.dumps(row, sort_keys=True, ensure_ascii=False)
+    digest = hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
+    return f"{prefix}-{lang}-{digest}"
+
+def row_keys(row: dict) -> list[str]:
+    found = []
+    for name in ("signidwordnet", "signidoriginal", "sign_id", "type_id", "id", "sign", "synset_id"):
+        value = pick(row, name)
+        if value and value not in found:
+            found.append(value)
+    return found
 
 def read_json(path: Path, default):
     if path.exists():
@@ -90,7 +162,7 @@ def msl_records():
     return records
 
 def normkeys(row):
-    return {re.sub(r"[^a-z0-9]+","",k.lower()): (v or "").strip() for k,v in row.items() if k}
+    return {re.sub(r"[^a-z0-9]+","",k.lower()): strip_cell(v) for k,v in row.items() if k}
 
 def pick(row, *names):
     for n in names:
@@ -105,7 +177,7 @@ def parse_msl_text():
         tree=json.loads(get(api).decode("utf-8"))
     except Exception as e:
         print(f"WARNING: MSL4Emergency tree download failed: {e}",file=sys.stderr)
-        return []
+        return None
     allowed_names={"my","sl","my-sl","my-mypos","my-pos","note.txt"}
     raw_dir=MIRRORS/"msl4emergency"/"raw"
     raw_dir.mkdir(parents=True,exist_ok=True)
@@ -144,17 +216,20 @@ def parse_msl_text():
             if len(parts)<2: continue
             burmese,trans=parts[0].strip(),parts[1].strip()
             if not burmese or not trans or burmese.lower() in {"myanmar","burmese","source"}: continue
-            out.append({"id":f"msl-msl4e-text-{len(out)+1:04d}","language":"msl","entryType":"phrase","gloss":burmese,"meaning":burmese,"transcription":trans,"alternates":[],"category":"emergency","region":"Myanmar; regional variety requires community validation","notes":f"Imported from the MSL4Emergency my-sl text annotation file, line {line_no}. Source alignment preserved; not an isolated lexical sign.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["msl4emergency"]["title"],"url":SOURCES["msl4emergency"]["url"],"file":path.name,"line":line_no},"license":"CC BY-NC-SA 4.0","attribution":SOURCES["msl4emergency"]["attribution"],"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
+            text_id=hashlib.sha256(f"{burmese}\n{trans}".encode("utf-8")).hexdigest()[:12]
+            out.append({"id":f"msl-msl4e-text-{text_id}","language":"msl","entryType":"phrase","gloss":burmese,"meaning":burmese,"transcription":trans,"alternates":[],"category":"emergency","region":"Myanmar; regional variety requires community validation","notes":f"Imported from the MSL4Emergency my-sl text annotation file, line {line_no}. Source alignment preserved; not an isolated lexical sign.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["msl4emergency"]["title"],"url":SOURCES["msl4emergency"]["url"],"file":path.name,"line":line_no},"license":"CC BY-NC-SA 4.0","attribution":SOURCES["msl4emergency"]["attribution"],"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
     return out
 
 def parse_easier():
     """Join official Wordnet sign metadata to accepted synset links, text only."""
     base="https://www.fdr.uni-hamburg.de/record/14190/files/"
     files={}
+    failed=False
     for name in ("sign_data.csv","synset_links_accepted.csv","custom_synsets.csv"):
         try:
             files[name]=get(base+name+"?download=1")
         except Exception as e:
+            failed=True
             print(f"WARNING: EASIER {name} download failed: {e}", file=sys.stderr)
     easier_langs={"bfi":"British Sign Language","dse":"Dutch Sign Language","fsl":"French Sign Language","gsg":"German Sign Language","gss":"Greek Sign Language","sgg":"Swiss-German Sign Language","pso":"Polish Sign Language","swl":"Swedish Sign Language"}
     for code in easier_langs:
@@ -162,9 +237,10 @@ def parse_easier():
         try:
             files[name]=get(base+name+"?download=1")
         except Exception as e:
+            failed=True
             print(f"WARNING: EASIER {name} download failed: {e}", file=sys.stderr)
-    if "sign_data.csv" not in files:
-        return []
+    if failed or "sign_data.csv" not in files:
+        return None
     def csvrows(blob):
         text=blob.decode("utf-8-sig",errors="replace")
         return [normkeys(r) for r in csv.DictReader(io.StringIO(text))]
@@ -173,12 +249,12 @@ def parse_easier():
     synsets=csvrows(files["custom_synsets.csv"]) if "custom_synsets.csv" in files else []
     by_sign={}
     for link in links:
-        sid=pick(link,"sign_id","sign id","type_id","type id","sign")
-        if sid: by_sign.setdefault(sid,[]).append(link)
+        for sid in row_keys(link):
+            by_sign.setdefault(sid,[]).append(link)
     syn_by_id={}
     for syn in synsets:
-        sid=pick(syn,"synset_id","synset id","id")
-        if sid: syn_by_id[sid]=syn
+        for sid in row_keys(syn) or [pick(syn,"synset_id","id")]:
+            if sid: syn_by_id.setdefault(sid,syn)
     out=[]
     lang_alias={"bfi":"bfi","dse":"dse","fsl":"fsl","gsg":"gsg","gss":"gss","pso":"pso","sgg":"sgg","swl":"swl"}
     for i,row in enumerate(sign_rows,1):
@@ -186,9 +262,16 @@ def parse_easier():
         lang=lang_alias.get(lang, {"bsl":"bfi","british":"bfi","ngt":"dse","dutch":"dse","lsf":"fsl","french":"fsl","dgs":"gsg","german":"gsg","gsl":"gss","greek":"gss","dsgs":"sgg","swiss-german":"sgg","pjm":"pso","polish":"pso","sts":"swl","swedish":"swl"}.get(lang,lang))
         if lang not in lang_alias:
             continue
-        raw_id=pick(row,"id","sign_id","type_id","type id") or str(i)
-        gloss=pick(row,"gloss","keyword","lemma","sign_gloss","name","label","type_gloss") or raw_id
-        syn_links=by_sign.get(raw_id,[])
+        raw_id=stable_source_id(row)
+        gloss=pick(row,"gloss","keyword","lemma","sign_gloss","name","label","type_gloss") or raw_id or f"row-{i}"
+        syn_links=[]
+        seen_links=set()
+        for key in row_keys(row):
+            for link in by_sign.get(key,[]):
+                marker=id(link)
+                if marker in seen_links: continue
+                seen_links.add(marker)
+                syn_links.append(link)
         syn_refs=[]
         meanings=[]
         for link in syn_links:
@@ -199,7 +282,7 @@ def parse_easier():
             definition=pick(syn,"definition","gloss","description")
             if definition: meanings.append(definition)
         url=pick(row,"url","web_url","page_url","sign_url")
-        out.append({"id":f"easier-{lang}-{slug(raw_id)}","language":lang,"entryType":"lexical-sign","gloss":gloss,"meaning":meanings[0] if meanings else "","transcription":"","alternates":[],"category":"daily-life","region":"","notes":"Imported from EASIER Multilingual Sign Language Wordnet. A gloss is a written label, not a spoken-language translation. Synset links and confidence are preserved when available.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["easier-wordnet"]["title"],"url":SOURCES["easier-wordnet"]["url"],"originalEntryUrl":url},"license":"CC BY 4.0","attribution":SOURCES["easier-wordnet"]["attribution"],"sourceData":row,"synsets":syn_refs,"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
+        out.append({"id":entry_id("easier",lang,row),"language":lang,"entryType":"lexical-sign","gloss":gloss,"meaning":meanings[0] if meanings else "","transcription":"","alternates":[],"category":"daily-life","region":"","notes":"Imported from EASIER Multilingual Sign Language Wordnet. A gloss is a written label, not a spoken-language translation. Synset links and confidence are preserved when available.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["easier-wordnet"]["title"],"url":SOURCES["easier-wordnet"]["url"],"originalEntryUrl":url},"license":"CC BY 4.0","attribution":SOURCES["easier-wordnet"]["attribution"],"sourceData":row,"synsets":syn_refs,"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
     # Import language-specific gloss tables. They provide actual source glosses
     # (not translated meanings or sign descriptions); preserve each synset key.
     for filename,blob in files.items():
@@ -226,70 +309,43 @@ def parse_asllex():
     """Import ASL-LEX lexical metadata only; never download or mirror videos."""
     urls=["https://osf.io/9nygd/download","https://osf.io/ygq4v/download"]
     blobs=[]
+    failed=False
     for url in urls:
         try: blobs.append((url,get(url)))
-        except Exception as e: print(f"WARNING: ASL-LEX download failed for {url}: {e}",file=sys.stderr)
-    if not blobs: return []
+        except Exception as e:
+            failed=True
+            print(f"WARNING: ASL-LEX download failed for {url}: {e}",file=sys.stderr)
+    if failed or not blobs: return None
     out=[]
     for url,blob in blobs:
         try:
             text=blob.decode("latin-1")
             rows=csv.DictReader(io.StringIO(text))
-            for i,raw in enumerate(rows,1):
+            for raw in rows:
                 row=normkeys(raw)
                 gloss=pick(row,"gloss","sign","lemma","english_gloss","word","entry_identifier","entry_id")
                 if not gloss: continue
-                raw_id=pick(row,"id","sign_id","item","item_id") or str(i)
                 # Strip media URLs and any video-related columns from the mirrored record.
                 safe={k:v for k,v in row.items() if not any(x in k for x in ("video","movie","media","clip","image"))}
-                out.append({"id":f"asllex-{slug(raw_id)}","language":"ase","entryType":"lexical-sign","gloss":gloss,"meaning":pick(row,"english_translation","english translation","translation","english"),"transcription":"","alternates":[],"category":"daily-life","region":"United States","notes":"ASL-LEX lexical/phonological metadata. Reference videos and other media are excluded. Source metadata is not a movement or handshape tutorial.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["asl-lex-2"]["title"],"url":SOURCES["asl-lex-2"]["url"]},"license":"CC BY 4.0 (database only; videos excluded)","attribution":SOURCES["asl-lex-2"]["attribution"],"sourceData":safe,"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
+                out.append({"id":entry_id("asllex","ase",row),"language":"ase","entryType":"lexical-sign","gloss":gloss,"meaning":pick(row,"english_translation","english translation","translation","english"),"transcription":"","alternates":[],"category":"daily-life","region":"United States","notes":"ASL-LEX lexical/phonological metadata. Reference videos and other media are excluded. Source metadata is not a movement or handshape tutorial.","media":{"type":"none","url":"","alt":""},"source":{"title":SOURCES["asl-lex-2"]["title"],"url":SOURCES["asl-lex-2"]["url"]},"license":"CC BY 4.0 (database only; videos excluded)","attribution":SOURCES["asl-lex-2"]["attribution"],"sourceData":safe,"consent":{"documented":False,"recordId":""},"reviewStatus":"source-imported-needs-community-review","reviewer":"","created":TODAY})
         except Exception as e: print(f"WARNING: Could not parse ASL-LEX file: {e}",file=sys.stderr)
     return out
 
+def _store(name, rows):
+    if rows is None:
+        write_review_file(ROOT, name, {}, complete=False)
+        return
+    kept=newer_wins(rows)
+    payload={"schemaVersion":"1.1.0","published":False,"signs":kept}
+    write_review_file(ROOT, name, payload, complete=True)
+    print(f"{name}: wrote {len(kept)} review rows. data/signs/ was not modified.")
+
 def main():
-    SIGNS.mkdir(parents=True,exist_ok=True)
-    records=msl_records()
-    msl_text=parse_msl_text()
-    easier=parse_easier()
-    asl=parse_asllex()
-    records.extend(msl_text); records.extend(easier); records.extend(asl)
-    # Preserve existing community/manual entries. Fresh source rows replace
-    # matching IDs; unrelated user records are never discarded by a refresh.
-    existing=read_json(SIGNS/"index.json",{"signs":[]}).get("signs",[])
-    records.extend(existing)
-    # Stable de-duplication; newer downloaded source records win on ID collision.
-    unique={}
-    for item in records: unique[item["id"]]=item
-    records=list(unique.values())
-    write_json(SIGNS/"index.json",{"schemaVersion":"1.1.0","signs":records})
-    by_lang={}
-    for item in records: by_lang.setdefault(item["language"],[]).append(item)
-    for lang,items in by_lang.items(): write_json(SIGNS/f"{lang}.json",{"language":lang,"signs":items})
-    # Keep empty per-language files for configured languages, and add languages from Wordnet.
-    langfile=read_json(DATA/"languages.json",{"languages":[]})
-    known={x["id"] for x in langfile["languages"]}
-    for code,(name,region) in LANGUAGES.items():
-        if code not in known: langfile["languages"].append({"id":code,"name":name,"region":region,"family":"Sign language","status":"EASIER Wordnet source data; community review required"})
-    write_json(DATA/"languages.json",langfile)
-    sourcesfile=read_json(DATA/"sources.json",{"sources":[]})
-    for sid,name,langs,region,kind,size,license_,reuse,url,evidence in [
-      ("easier-wordnet","EASIER Multilingual Sign Language Wordnet",["BSL","NGT","LSF","DGS","GSL","DSGS","PJM","STS"],"Europe","Lexical sign metadata and accepted synset links","Multiple language tables; exact imported count reported by importer","CC BY 4.0","Attribution required. This import excludes video/media files and preserves synset confidence.","https://www.fdr.uni-hamburg.de/record/14190","Open-access record lists CSV and tabular sign data under CC BY 4.0."),
-      ("asl-lex","ASL-LEX 2.0",["American Sign Language"],"United States","Lexical and phonological database","2,723 signs","CC BY 4.0 (database only; videos excluded)","Attribution required. Import only database metadata; do not copy reference videos.","https://asl-lex.org/download.html","Official download page specifies CC BY 4.0 for database and excludes videos."),
-    ]:
-        entry={"id":sid,"name":name,"languages":langs,"region":region,"kind":kind,"size":size,"license":license_,"reuse":reuse,"status":"Text-only importer configured; run scripts/import_public_datasets.py to refresh","url":url,"evidence":evidence}
-        old=next((x for x in sourcesfile["sources"] if x.get("id")==sid),None)
-        if old: old.update(entry)
-        else: sourcesfile["sources"].append(entry)
-    # Correct prior ASL-LEX source statement to the official project licence.
-    for src in sourcesfile["sources"]:
-        if src.get("id")=="asl-lex":
-            src["license"]="CC BY 4.0 (database only; reference videos excluded)"
-            src["reuse"]="Attribution required. Official ASL-LEX page licenses database/visualization CC BY 4.0; reference videos remain copyrighted and are not copied."
-            src["status"]="Text-only importer configured; verify imported release"
-            src["url"]="https://asl-lex.org/download.html"
-    write_json(DATA/"sources.json",sourcesfile)
-    print(f"Imported {len(records)} records: MSL README examples={len(msl_records())}, MSL text pairs={len(msl_text)}, EASIER={len(easier)}, ASL-LEX={len(asl)}")
-    print("Only text and metadata were retained. No video, image, or ELAN media was downloaded.")
-    print("Review status is not approved; community review remains required.")
+    _store("msl-readme-examples.json", msl_records())
+    _store("msl-text.json", parse_msl_text())
+    _store("easier.json", parse_easier())
+    _store("asl-lex.json", parse_asllex())
+    print("Review files stay under data/imports/. The published dictionary was not modified.")
+    print("No video, image, or ELAN media was downloaded. Review status is not approved.")
 
 if __name__=="__main__": main()

@@ -11,6 +11,8 @@
 ## Review states
 `draft` → `in-review` → `approved`, `rejected`, or `needs-consent`
 
+The contribution form and `data/sign-template.json` submit `draft`. `needs-review` remains a legacy alias for `draft`, so older submission files stay valid. Imported source rows use `source-documented-needs-community-review` or `source-imported-needs-community-review`. None of those states are approval. Only `approved` entries with documented consent may appear in lessons.
+
 ## Moderation and takedown
 - Rights or consent concerns move entries to `needs-consent` immediately.
 - Remove media first, investigate second, restore only with documented permission.

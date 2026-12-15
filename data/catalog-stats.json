@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.1.0",
+  "entries": 55284,
+  "approvedWithConsent": 0,
+  "approvedWithConsentByLanguage": {},
+  "byLanguage": {
+    "ase": 0,
+    "bfi": 1097,
+    "bzs": 0,
+    "csl": 0,
+    "dse": 5925,
+    "fsl": 3008,
+    "gsg": 5386,
+    "gss": 14460,
+    "ins": 0,
+    "jsl": 0,
+    "mandalay-sl": 0,
+    "msl": 573,
+    "pso": 16072,
+    "sgg": 4565,
+    "swl": 4198,
+    "ysm": 0
+  }
+}

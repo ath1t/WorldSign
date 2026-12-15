@@ -4,36 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f5f5f7">
-  <script>
-    document.documentElement.classList.add("js");
-    try {
-      var t = localStorage.getItem("worldsign-theme");
-      if (t === "dark" || t === "light") {
-        document.documentElement.dataset.theme = t;
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", t === "dark" ? "#000000" : "#f5f5f7");
-      }
-    } catch (e) {}
-  </script>
+  <script src="/assets/js/theme.js"></script>
+  <meta name="description" content="Contribute a sign to WorldSign. The form downloads JSON for maintainer review.">
   <title>Contribute — WorldSign</title>
-  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/css/style.css">
-  <script defer src="../assets/js/shell.js"></script>
-  <script defer src="form.js"></script>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script defer src="/assets/js/safe-url.js"></script>
+  <script defer src="/assets/js/i18n.js"></script>
+  <script defer src="/assets/js/shell.js"></script>
+  <script defer src="/contribute/form.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
 <header class="site-header">
   <div class="header-bar">
-    <a class="brand" href="../" aria-label="WorldSign home"><span class="brand-mark" aria-hidden="true">W</span><span class="brand-name">WorldSign</span></a>
+    <a class="brand" href="/" aria-label="WorldSign home"><span class="brand-mark" aria-hidden="true">W</span><span class="brand-name">WorldSign</span></a>
     <nav id="site-nav" class="site-nav" aria-label="Main navigation">
-      <a href="../#dictionary">Dictionary</a>
-      <a href="../learn/">Learn</a>
-      <a href="../#sources">Data sources</a>
-      <a href="./" aria-current="page">Contribute</a>
-      <a href="../#about">About</a>
+      <a href="/#dictionary" data-i18n="nav_dictionary">Dictionary</a>
+      <a href="/learn" data-i18n="nav_learn">Learn</a>
+      <a href="/learn/flashcards" data-i18n="nav_flashcards">Flashcards</a>
+      <a href="/#sources" data-i18n="nav_sources">Data sources</a>
+      <a href="/contribute" aria-current="page" data-i18n="nav_contribute">Contribute</a>
+      <a href="/#about" data-i18n="nav_about">About</a>
     </nav>
     <div class="header-tools">
+      <label class="sr-only" for="language-ui" data-i18n="ui_language">Interface language</label>
+      <select id="language-ui"><option value="en">English</option><option value="my">မြန်မာ</option></select>
       <button id="theme-toggle" class="icon-button" type="button" aria-pressed="false" aria-label="Switch to dark theme">
         <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M4.9 4.9l1.1 1.1M18 18l1.1 1.1M3 12h1.5M19.5 12H21M4.9 19.1 6 18M18 6l1.1-1.1"/></svg>
@@ -45,37 +42,72 @@
 <main id="main" class="page-main" tabindex="-1">
   <div class="page-shell">
     <header class="page-intro">
-      <p class="eyebrow">Contribute</p>
-      <h1>Contribute a sign</h1>
+      <p class="eyebrow" data-i18n="contrib_eyebrow">Contribute</p>
+      <h1 data-i18n="contrib_title">Contribute a sign</h1>
     </header>
-    <p class="notice">Submissions are downloaded as JSON for a maintainer to review. This form does not publish content or upload media.</p>
-    <form id="entry-form" class="panel">
+    <p class="notice" data-i18n="contrib_notice">Submissions are downloaded as JSON for a maintainer to review. This form does not publish content or upload media.</p>
+    <p class="notice" data-i18n="contrib_send">After the file downloads, attach it to a GitHub issue or pull request. A maintainer reviews it before anything is added to the dictionary.</p>
+    <p class="page-links"><a class="button secondary" href="https://github.com/ath1t/WorldSign/issues" target="_blank" rel="noopener noreferrer" data-i18n="open_issue">Open a GitHub issue</a></p>
+    <form id="entry-form" class="panel" method="post" action="/contribute">
       <div class="form-grid">
-        <div class="field"><label for="id">Entry ID</label><input id="id" required placeholder="ysm-hello-001" autocomplete="off"></div>
-        <div class="field"><label for="language">Sign language</label><select id="language" required><option value="ysm">Yangon Sign Language</option><option value="mandalay-sl">Mandalay Sign Language</option><option value="ase">ASL</option><option value="bfi">BSL</option></select></div>
-        <div class="field"><label for="gloss">Gloss / label</label><input id="gloss" required autocomplete="off"></div>
-        <div class="field"><label for="category">Category</label><select id="category"><option>greetings</option><option>numbers</option><option>family</option><option>daily-life</option><option>education</option><option>emergency</option><option>food</option><option>time</option></select></div>
-        <div class="field full"><label for="meaning">Meaning and usage notes</label><textarea id="meaning" required></textarea></div>
-        <div class="field"><label for="region">Region / variant</label><input id="region" placeholder="e.g. Yangon" autocomplete="off"></div>
-        <div class="field"><label for="source">Source URL</label><input id="source" type="url" autocomplete="off"></div>
-        <div class="field"><label for="media">Approved media URL (optional)</label><input id="media" type="url" autocomplete="off"></div>
-        <div class="field"><label for="license">Media licence / permission</label><input id="license" placeholder="Exact licence or permission record" autocomplete="off"></div>
-        <div class="field full"><label class="checkline"><input id="consent" type="checkbox" required> I confirm documented permission exists to submit this media and metadata for the stated use.</label></div>
+        <div class="field"><label for="id" data-i18n="entry_id">Entry ID</label><input id="id" required data-i18n-placeholder="id_placeholder" placeholder="ysm-hello-001" autocomplete="off"></div>
+        <div class="field"><label for="language" data-i18n="sign_language">Sign language</label>
+          <select id="language" required>
+            <option value="ysm">Yangon Sign Language</option>
+            <option value="mandalay-sl">Mandalay Sign Language</option>
+            <option value="msl">Myanmar Sign Language (MSL4Emergency corpus label)</option>
+            <option value="ase">American Sign Language</option>
+            <option value="bfi">British Sign Language</option>
+            <option value="jsl">Japanese Sign Language</option>
+            <option value="gsg">German Sign Language</option>
+            <option value="ins">Indian Sign Language</option>
+            <option value="csl">Chinese Sign Language</option>
+            <option value="bzs">Brazilian Sign Language</option>
+            <option value="dse">Dutch Sign Language (NGT)</option>
+            <option value="fsl">French Sign Language (LSF)</option>
+            <option value="gss">Greek Sign Language (GSL)</option>
+            <option value="sgg">Swiss-German Sign Language (DSGS)</option>
+            <option value="pso">Polish Sign Language (PJM)</option>
+            <option value="swl">Swedish Sign Language (STS)</option>
+          </select>
+        </div>
+        <div class="field"><label for="gloss" data-i18n="gloss_label">Gloss / label</label><input id="gloss" required autocomplete="off"></div>
+        <div class="field"><label for="category" data-i18n="category">Category</label>
+          <select id="category">
+            <option value="greetings">Greetings</option>
+            <option value="numbers">Numbers</option>
+            <option value="family">Family</option>
+            <option value="daily-life">Daily life</option>
+            <option value="education">Education</option>
+            <option value="emergency">Emergency</option>
+            <option value="food">Food</option>
+            <option value="time">Time</option>
+            <option value="health">Health</option>
+            <option value="safety">Safety</option>
+            <option value="disaster">Disaster</option>
+          </select>
+        </div>
+        <div class="field full"><label for="meaning" data-i18n="meaning_label">Meaning and usage notes</label><textarea id="meaning" required></textarea></div>
+        <div class="field"><label for="region" data-i18n="region">Region / variant</label><input id="region" data-i18n-placeholder="region_placeholder" placeholder="e.g. Yangon" autocomplete="off"></div>
+        <div class="field"><label for="source" data-i18n="source_url">Source URL</label><input id="source" type="url" autocomplete="off"></div>
+        <div class="field"><label for="media" data-i18n="media_url">Approved media URL (optional)</label><input id="media" type="url" autocomplete="off"></div>
+        <div class="field"><label for="license" data-i18n="license">Media licence / permission</label><input id="license" data-i18n-placeholder="license_placeholder" placeholder="Exact licence or permission record" autocomplete="off"></div>
+        <div class="field full"><label class="checkline"><input id="consent" type="checkbox" required> <span data-i18n="consent">I confirm documented permission exists to submit this media and metadata for the stated use.</span></label></div>
       </div>
-      <div class="form-actions"><button class="button" type="submit">Generate submission JSON</button></div>
+      <div class="form-actions"><button class="button" type="submit" data-i18n="generate">Generate submission JSON</button></div>
     </form>
     <section class="panel" id="output-panel" hidden>
-      <h2 id="output-heading" tabindex="-1">Submission JSON</h2>
+      <h2 id="output-heading" tabindex="-1" data-i18n="output_heading">Submission JSON</h2>
       <pre id="output" class="submission-json"></pre>
-      <button class="button secondary" id="download" type="button">Download JSON</button>
+      <button class="button secondary" id="download" type="button" data-i18n="download">Download JSON</button>
     </section>
   </div>
 </main>
 <footer class="site-footer">
   <div class="footer-inner">
     <span>© <span id="year"></span> WorldSign</span>
-    <span>Open-source code · Community-governed language data</span>
-    <a href="https://github.com/" rel="noreferrer">GitHub</a>
+    <span data-i18n="footer_tagline">Open-source code · Community-governed language data</span>
+    <a href="https://github.com/ath1t/WorldSign" rel="noopener noreferrer">GitHub</a>
   </div>
 </footer>
 </body>
