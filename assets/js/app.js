@@ -1,4 +1,5 @@
 const $=s=>document.querySelector(s);
+function externalLink(url,text){if(!window.WorldSign||!WorldSign.isSafeHttpUrl(url))return null;const a=document.createElement("a");a.href=url.trim();a.target="_blank";a.rel="noopener noreferrer";a.textContent=text;return a}
 const state={languages:[],categories:[],signs:[],query:"",language:"",category:"",ui:"en"};
 const i18n={
  en:{nav_dictionary:"Dictionary",nav_learn:"Learn",nav_contribute:"Contribute",nav_about:"About",hero_eyebrow:"A community-led open project",hero_title:"Every sign has a story.",hero_desc:"Explore sign languages as distinct, living languages — documented with respect, consent and community review.",explore_dictionary:"Explore dictionary",msl_note:"is included as a priority research area.",directory_eyebrow:"Explore",directory_title:"Sign dictionary",principles_title:"Language first. Community always.",search_label:"Search signs"},
@@ -23,8 +24,10 @@ function renderSources(sources){
   const license=document.createElement("p");license.textContent=`Licence: ${source.license}`;
   const status=document.createElement("span");status.className="status";status.textContent=source.status;
   const reuse=document.createElement("p");reuse.textContent=source.reuse;
-  const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open original source ↗";
-  card.append(h,size,kind,langs,license,status,reuse,link);box.append(card);
+  card.append(h,size,kind,langs,license,status,reuse);
+  const link=externalLink(source.url,"Open original source ↗");
+  if(link)card.append(link);
+  box.append(card);
  });
 }
 function renderFilters(){
@@ -36,7 +39,7 @@ function renderSigns(){
  $("#empty-state").hidden=results.length>0;
  results.forEach(s=>{const card=document.createElement("article");card.className="sign-card";const h=document.createElement("h3");h.textContent=s.gloss||s.id;const p=document.createElement("p");p.textContent=s.meaning||"Meaning pending community review.";const trans=document.createElement("p");trans.className="sign-transcription";trans.textContent=s.transcription?`Sign transcription: ${s.transcription}`:"Visual sign media not available.";const meta=document.createElement("span");meta.className="status";meta.textContent=s.reviewStatus||"needs-review";const btn=document.createElement("button");btn.className="button secondary";btn.textContent="Details";btn.addEventListener("click",()=>showDetails(s));card.append(h,p,trans,meta,document.createElement("br"),btn);$("#sign-grid").append(card)});
 }
-function showDetails(s){const box=$("#dialog-content");box.innerHTML="";const h=document.createElement("h2");h.id="dialog-title";h.textContent=s.gloss||s.id;const p=document.createElement("p");p.textContent=s.meaning||"Meaning pending community review.";const d=document.createElement("p");d.textContent=`Language: ${s.language} · Category: ${s.category||"Uncategorized"} · Status: ${s.reviewStatus||"needs-review"}`;box.append(h,p,d);if(s.transcription){const t=document.createElement("p");t.textContent=`Corpus sign-language transcription: ${s.transcription}`;box.append(t)}if(s.notes){const n=document.createElement("p");n.textContent=s.notes;box.append(n)}if(s.source?.url){const src=document.createElement("a");src.href=s.source.url;src.target="_blank";src.rel="noopener noreferrer";src.textContent="View original corpus and attribution";box.append(src)}if(s.license){const lic=document.createElement("p");lic.textContent=`Source licence: ${s.license}`;box.append(lic)}if(s.media?.url){const link=document.createElement("a");link.href=s.media.url;link.textContent="Open approved media";link.rel="noopener noreferrer";box.append(link)}$("#sign-dialog").showModal()}
+function showDetails(s){const box=$("#dialog-content");box.innerHTML="";const h=document.createElement("h2");h.id="dialog-title";h.textContent=s.gloss||s.id;const p=document.createElement("p");p.textContent=s.meaning||"Meaning pending community review.";const d=document.createElement("p");d.textContent=`Language: ${s.language} · Category: ${s.category||"Uncategorized"} · Status: ${s.reviewStatus||"needs-review"}`;box.append(h,p,d);if(s.transcription){const t=document.createElement("p");t.textContent=`Corpus sign-language transcription: ${s.transcription}`;box.append(t)}if(s.notes){const n=document.createElement("p");n.textContent=s.notes;box.append(n)}const sourceLink=externalLink(s.source?.url,"View original corpus and attribution");if(sourceLink)box.append(sourceLink);if(s.license){const lic=document.createElement("p");lic.textContent=`Source licence: ${s.license}`;box.append(lic)}const mediaLink=externalLink(s.media?.url,"Open approved media");if(mediaLink)box.append(mediaLink);$("#sign-dialog").showModal()}
 async function init(){
  $("#year").textContent=new Date().getFullYear();
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
@@ -52,6 +55,6 @@ async function init(){
  $("#theme-toggle").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark"});
  const q=new URLSearchParams(location.search).get("q");if(q){$("#search-input").value=q;state.query=q;renderSigns()}
 }
-init().catch(err=>{console.error(err);$("#empty-state").textContent="Could not load dictionary data. Run this site through a local web server or GitHub Pages.";});
+init().catch(err=>{console.error(err);const empty=$("#empty-state");if(empty)empty.textContent="Could not load dictionary data. Serve this folder with a local web server.";});
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
